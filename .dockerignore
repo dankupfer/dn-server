@@ -1,0 +1,28 @@
+# Docker does NOT read .gitignore. Without this file the build context is ~6GB:
+# 20 nested node_modules dirs and every generated prototype get tarred and shipped
+# to the daemon before the build starts.
+
+# Dependencies — reinstalled inside the image by `npm ci`
+node_modules
+**/node_modules
+
+# Generated at runtime, not source. Each prototype carries its own node_modules.
+public/prototypes
+
+# Figma plugin exports — generated artifacts, not needed by the server
+figma-exports
+
+# Build output — the image rebuilds this from src via `npm run build`
+dist
+
+# Local-only
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+**/.DS_Store
+.vscode
+.idea
