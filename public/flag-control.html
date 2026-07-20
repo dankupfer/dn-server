@@ -68,6 +68,7 @@
     .restart-both:hover { background: rgba(217,154,78,.20); }
     .status { margin: .75rem 0 0; font-size: .74rem; color: #8b93a7; min-height: 1em; }
     .status.err { color: #ff8080; }
+    .global-status { text-align: center; }
     .footer { font-size: .74rem; color: #667180; text-align: center; margin: 1.25rem 0 0; line-height: 1.5; }
   </style>
 </head>
@@ -137,6 +138,7 @@
     </div>
 
     <button type="button" class="restart-both">&#8635; Restart both devices</button>
+    <p class="global-status status"></p>
     <p class="footer">Variant / toggle changes sync with the app (the last change — here or in the app — wins). “Restart” replays the app from the splash.</p>
   </div>
 
@@ -146,6 +148,25 @@
     var variants = (params.get('variants') || 'v1,v2,v3,v4,current')
       .split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var POLL_MS = 3000;
+    // Schedule restarts this far ahead of "now" so every device polls at least
+    // once (POLL_MS) before the target fires and can align to the same instant.
+    var RESTART_LEAD_MS = 4000;
+
+    // Track the server clock so restarts are scheduled in the SERVER's time frame
+    // (the single source of truth), not this page's. Every GET/POST reply carries
+    // `serverNow`; remember it plus the local time we received it, then extrapolate.
+    var lastServerNow = 0;
+    var lastServerNowLocal = 0;
+    function recordServerNow(state) {
+      if (state && typeof state.serverNow === 'number') {
+        lastServerNow = state.serverNow;
+        lastServerNowLocal = Date.now();
+      }
+    }
+    function serverNowEstimate() {
+      if (!lastServerNow) return Date.now();   // fall back to page clock if unseen
+      return lastServerNow + (Date.now() - lastServerNowLocal);
+    }
 
     function fmt(ts) {
       if (!ts) return 'never';
@@ -188,6 +209,7 @@
 
       function apply(state) {
         if (!state || typeof state.updatedAt !== 'number') return;
+        recordServerNow(state);               // keep the server-clock estimate fresh
         if (state.updatedAt === 0) {          // seeding guard: never a record yet
           hasControl = false;
           setControlsVisible(false);
@@ -234,19 +256,23 @@
 
       // Soft restart: POST restartAt ONLY. Never touches variant/toggles, and is
       // guarded by hasControl so it can't create a record under an unseeded key.
-      function restart() {
-        if (!hasControl) return;
+      // restartAt is an ABSOLUTE instant in the server's clock frame; the app
+      // converts it to a delay via serverNow so devices fire together. Pass a
+      // sharedTarget to align multiple devices on one instant (see "restart both").
+      function restart(sharedTarget) {
+        if (!hasControl) { setStatus('No app on this device to restart', true); return; }
+        var target = sharedTarget || (serverNowEstimate() + RESTART_LEAD_MS);
         busy = true;
         setStatus('Restarting…');
         return fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ restartAt: Date.now() })
+          body: JSON.stringify({ restartAt: target })
         })
           .then(function (r) { return r.json(); })
           .then(function (state) {
             lastSeen = 0; apply(state);
-            setStatus('Restart sent · ' + fmt(state.updatedAt));
+            setStatus('Restart scheduled · ' + fmt(target));
           })
           .catch(function () { setStatus('Restart failed', true); })
           .finally(function () { busy = false; });
@@ -255,7 +281,8 @@
       variantEl.addEventListener('change', push);
       autoLoopEl.addEventListener('change', push);
       stopwatchEl.addEventListener('change', push);
-      restartBtn.addEventListener('click', restart);
+      // Wrap so the click event isn't passed as sharedTarget.
+      restartBtn.addEventListener('click', function () { restart(); });
 
       setControlsVisible(false);   // hidden until a record is confirmed
       load();
@@ -265,10 +292,18 @@
     }
 
     var panels = Array.prototype.map.call(document.querySelectorAll('.panel'), createPanel);
+    var globalStatus = document.querySelector('.global-status');
 
-    // Restart both: fire restart on every panel that currently has a live app.
+    // Restart both: one shared target for every live device, so they replay at the
+    // same server-clock instant. Devices without a seeded app are skipped.
     document.querySelector('.restart-both').addEventListener('click', function () {
-      panels.forEach(function (p) { if (p.isLive()) p.restart(); });
+      var target = serverNowEstimate() + RESTART_LEAD_MS;
+      var any = false;
+      panels.forEach(function (p) { if (p.isLive()) { p.restart(target); any = true; } });
+      globalStatus.textContent = any
+        ? 'Restart scheduled on both devices · ' + fmt(target)
+        : 'No apps to restart yet.';
+      globalStatus.className = 'global-status status' + (any ? '' : ' err');
     });
   })();
   </script>
