@@ -15,7 +15,7 @@ COPY src ./src
 COPY public ./public
 
 # Build TypeScript
-RUN npm install typescript @types/node --save-dev
+RUN npm install typescript @types/node @types/uuid --save-dev
 RUN npm run build
 
 # Remove dev dependencies and source after build

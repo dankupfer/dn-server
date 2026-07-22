@@ -3,10 +3,12 @@ import 'dotenv/config';
 import express from 'express';
 import expressWs from 'express-ws';
 import cors from 'cors';
+import path from 'path';
 import healthRoutes from './routes/health';
 import figmaRoutes from './figma-api';
 import customersRoutes from './routes/customers';
 import prototypeViewerRoutes from './routes/prototypes.routes';
+import flagControlRoutes from './routes/flagControl.routes';
 import { setupAssistRoutes } from './routes/assist';
 
 // Log environment setup
@@ -25,7 +27,7 @@ const wsInstance = expressWs(app);
 // Enable CORS for Figma plugin and React Native apps
 app.use(cors({
   origin: '*', // Allow all origins for development
-  methods: ['GET', 'POST'],
+  methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
@@ -39,6 +41,7 @@ app.use(express.static('public'));
 app.use('/api', healthRoutes);
 app.use('/api/figma', figmaRoutes);
 app.use('/api', customersRoutes);
+app.use('/api', flagControlRoutes);
 
 // Register Assist routes (includes both REST and WebSocket)
 const assistRouter = setupAssistRoutes(wsInstance.app);
@@ -46,6 +49,12 @@ app.use('/api', assistRouter);
 
 // Register public prototype viewer routes (NOT under /api)
 app.use('/prototypes', prototypeViewerRoutes);
+
+// Flag control page. /flag-control.html is already served by express.static;
+// this is the pretty alias researchers actually get sent.
+app.get('/flag-control', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/flag-control.html'));
+});
 
 // Start server
 app.listen(PORT, () => {
@@ -59,5 +68,6 @@ app.listen(PORT, () => {
   console.log(`   🤖 Assist:      http://localhost:${PORT}/api/assist/chat`);
   console.log(`   🎙️  Voice:       ws://localhost:${PORT}/api/assist`);
   console.log(`   👀 Viewer:      http://localhost:${PORT}/prototypes/:uuid`);
+  console.log(`   🚩 Flag ctrl:   http://localhost:${PORT}/flag-control`);
   console.log('');
 });

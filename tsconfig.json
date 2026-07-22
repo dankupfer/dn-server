@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2020",
-    "module": "commonjs",
+    "module": "node16",
     "lib": ["ES2020", "DOM"],
     "outDir": "./dist",
     "rootDir": "./src",
@@ -14,8 +14,12 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "moduleResolution": "node"
+    "moduleResolution": "node16"
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  // The app-builder template is React Native source that is copied verbatim to
+  // generated apps at runtime, never imported by the server. Compiling it here
+  // fails (it needs --jsx and @dankupfer/dn-components) and would fail the Docker
+  // build, so it is excluded from the server's own typecheck/emit.
+  "exclude": ["node_modules", "dist", "src/figma-api/app-builder/template"]
 }
