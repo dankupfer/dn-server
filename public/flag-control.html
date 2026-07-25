@@ -3,308 +3,417 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Flag Control</title>
+  <title>Prototype control</title>
   <style>
-    :root { color-scheme: dark; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      margin: 0; padding: 2rem 1rem; background: #0f1115; color: #e7e9ee;
+    :root {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #161616;
+      background: #f3f4f3;
+      font-synthesis: none;
     }
-    .wrap { max-width: 460px; margin: 0 auto; }
-    h1 { font-size: 1.35rem; text-align: center; margin: 0 0 1.5rem; }
-    .card {
-      background: #171a21; border: 1px solid #262b36; border-radius: 14px;
-      padding: 1.25rem 1.4rem; margin-bottom: 1rem;
-      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 20px; }
+    button, select { font: inherit; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+
+    .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 5px; color: #087a4b; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -.03em; }
+    .intro { max-width: 570px; margin: 8px 0 0; color: #5b605d; font-size: 14px; line-height: 1.5; }
+
+    .mode { display: inline-flex; gap: 3px; background: #e9ecea; border: 1px solid #d6d9d6; border-radius: 10px; padding: 3px; }
+    .mode[hidden] { display: none; }
+    .mode button { background: transparent; color: #626864; cursor: pointer; border: 0; border-radius: 7px; padding: 7px 12px; font-size: 12px; }
+    .mode button.active { background: #fff; color: #161616; box-shadow: 0 1px 3px #0003; }
+
+    .panel[hidden] { display: none; }
+    .summary { margin: 0 0 18px; padding: 13px 15px; border-left: 3px solid #087a4b; background: #e8f5ef; color: #365247; font-size: 13px; line-height: 1.45; }
+
+    .ai-card { max-width: 620px; margin: 0 auto; }
+    .devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .card { min-width: 0; padding: 8px 28px; background: #fff; border: 1px solid #d9dcda; border-radius: 16px; box-shadow: 0 8px 28px #1832260d; }
+
+    .cardhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 17px 0; }
+    .cardhead h2 { margin: 0; font-size: 17px; }
+    .device-key { font-size: 10px; color: #707671; padding: 3px 7px; background: #f0f1f0; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 0; border-top: 1px solid #eceeec; }
+    .copy { display: flex; flex-direction: column; }
+    .copy strong { font-size: 13px; }
+    .copy span { color: #707671; font-size: 11px; line-height: 1.35; }
+
+    .segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; min-width: 0; background: #f2f3f2; border-radius: 10px; padding: 3px; border: 1px solid #d6d9d6; }
+    .segment button { min-width: 82px; padding: 7px 10px; border-radius: 7px; border: 0; color: #7a807c; font-size: 11px; white-space: nowrap; background: transparent; cursor: pointer; }
+    .segment button.active { background: #fff; color: #161616; box-shadow: 0 1px 3px #1f2f2318; }
+
+    select { min-width: 140px; padding: 7px 9px; border: 1px solid #d3d7d4; border-radius: 7px; background: #fff; }
+
+    .switch { position: relative; width: 42px; height: 24px; }
+    .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .track { position: absolute; inset: 0; border-radius: 99px; background: #c9ceca; pointer-events: none; }
+    .thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .15s; pointer-events: none; }
+    .switch input:checked ~ .track { background: #087a4b; }
+    .switch input:checked ~ .thumb { transform: translateX(18px); }
+
+    button.restart { min-width: 82px; padding: 7px 10px; border-radius: 7px; border: 1px solid #d6d9d6; background: #fff; color: #161616; font-size: 11px; cursor: pointer; }
+    button.restart:disabled { cursor: not-allowed; opacity: .45; pointer-events: none; }
+    .global-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+    .status { margin-top: 16px; font-size: 12px; color: #7a807c; min-height: 1em; }
+    .status.err { color: #b42318; }
+
+    @media (max-width: 720px) {
+      body { padding: 22px 12px; }
+      .top { flex-direction: column; align-items: stretch; }
+      .mode { align-self: flex-start; }
+      .devices { grid-template-columns: 1fr; }
+      .row { flex-direction: column; align-items: flex-start; }
+      .segment { width: 100%; }
+      .segment button { min-width: 0; }
     }
-    .panel-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 1rem; margin-bottom: 1rem;
-    }
-    .panel-head h2 { font-size: 1.1rem; margin: 0; }
-    .keychip {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: .78rem; color: #9cc2d8; background: #0f1115;
-      padding: .2rem .5rem; border-radius: 6px; border: 1px solid #262b36;
-    }
-    .row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 1rem; margin: 1rem 0;
-    }
-    label { font-size: .95rem; }
-    select {
-      font: inherit; background: #0f1115; color: #e7e9ee;
-      border: 1px solid #2c3342; border-radius: 8px;
-      padding: .5rem .7rem; min-width: 150px;
-    }
-    .toggle { position: relative; width: 46px; height: 26px; flex: none; }
-    .toggle input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-    .track {
-      position: absolute; inset: 0; background: #2c3342; border-radius: 999px;
-      transition: background .15s; pointer-events: none;
-    }
-    .thumb {
-      position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
-      background: #e7e9ee; border-radius: 50%;
-      transition: left .15s; pointer-events: none;
-    }
-    input:checked ~ .track { background: #1db37f; }
-    input:checked ~ .thumb { left: 23px; }
-    .empty { font-size: .9rem; color: #8b93a7; margin: .25rem 0 1rem; }
-    .restart {
-      font: inherit; width: 100%; cursor: pointer;
-      background: rgba(217,154,78,.10); color: #e0a55a;
-      border: 1px solid rgba(217,154,78,.45); border-radius: 10px;
-      padding: .7rem 1rem; transition: background .15s, opacity .15s;
-    }
-    .restart:hover:not(:disabled) { background: rgba(217,154,78,.18); }
-    .restart:disabled { opacity: .4; cursor: not-allowed; }
-    .restart-both {
-      font: inherit; font-weight: 600; width: 100%; cursor: pointer;
-      background: rgba(217,154,78,.10); color: #e6ad63;
-      border: 1.5px solid #c67c33; border-radius: 12px;
-      padding: .85rem 1rem; margin-top: .25rem; transition: background .15s;
-    }
-    .restart-both:hover { background: rgba(217,154,78,.20); }
-    .status { margin: .75rem 0 0; font-size: .74rem; color: #8b93a7; min-height: 1em; }
-    .status.err { color: #ff8080; }
-    .global-status { text-align: center; }
-    .footer { font-size: .74rem; color: #667180; text-align: center; margin: 1.25rem 0 0; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Flag Control</h1>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Research prototype</p>
+        <h1 id="pageTitle">AI Search control</h1>
+        <p class="intro" id="pageIntro">Set the starting experience for the AI Search research session.</p>
+      </div>
+      <nav class="mode" id="modeSwitcher" aria-label="Prototype" hidden>
+        <button data-mode="ai-search" class="active">AI Search</button>
+        <button data-mode="slow-logon">Slow Logon</button>
+      </nav>
+    </header>
 
-    <!-- Panel template is cloned per device; keys are bound in JS. -->
-    <div class="card panel" data-device="Device 1" data-key="slowLogon-1">
-      <div class="panel-head">
-        <h2>Device 1</h2>
-        <code class="keychip"></code>
-      </div>
-      <div class="controls">
-        <div class="row">
-          <label>Default variant</label>
-          <select class="variant"></select>
-        </div>
-        <div class="row">
-          <label>Auto-loop variant on each app start</label>
-          <span class="toggle">
-            <input type="checkbox" class="autoLoop" />
-            <span class="track"></span><span class="thumb"></span>
-          </span>
-        </div>
-        <div class="row">
-          <label>Show logon stopwatch</label>
-          <span class="toggle">
-            <input type="checkbox" class="stopwatch" />
-            <span class="track"></span><span class="thumb"></span>
-          </span>
-        </div>
-      </div>
-      <p class="empty">No app on this device yet.</p>
-      <button type="button" class="restart">&#8635; Restart this device</button>
-      <p class="status">Loading&hellip;</p>
-    </div>
+    <section class="panel" data-panel="ai-search">
+      <p class="summary">Set each part of the AI Search experience independently. All four controls are always available.</p>
+      <div id="aiSearchPanel"></div>
+    </section>
 
-    <div class="card panel" data-device="Device 2" data-key="slowLogon-2">
-      <div class="panel-head">
-        <h2>Device 2</h2>
-        <code class="keychip"></code>
+    <section class="panel" data-panel="slow-logon" hidden>
+      <p class="summary">Set the splash experience independently for each Slow Logon test device.</p>
+      <div class="devices" id="slowDevices"></div>
+      <div class="global-actions">
+        <button id="restartAll" class="restart" type="button">&#8635; Restart both devices</button>
       </div>
-      <div class="controls">
-        <div class="row">
-          <label>Default variant</label>
-          <select class="variant"></select>
-        </div>
-        <div class="row">
-          <label>Auto-loop variant on each app start</label>
-          <span class="toggle">
-            <input type="checkbox" class="autoLoop" />
-            <span class="track"></span><span class="thumb"></span>
-          </span>
-        </div>
-        <div class="row">
-          <label>Show logon stopwatch</label>
-          <span class="toggle">
-            <input type="checkbox" class="stopwatch" />
-            <span class="track"></span><span class="thumb"></span>
-          </span>
-        </div>
-      </div>
-      <p class="empty">No app on this device yet.</p>
-      <button type="button" class="restart">&#8635; Restart this device</button>
-      <p class="status">Loading&hellip;</p>
-    </div>
-
-    <button type="button" class="restart-both">&#8635; Restart both devices</button>
-    <p class="global-status status"></p>
-    <p class="footer">Variant / toggle changes sync with the app (the last change — here or in the app — wins). “Restart” replays the app from the splash.</p>
-  </div>
+    </section>
+  </main>
 
   <script>
   (function () {
-    var params = new URLSearchParams(location.search);
-    var variants = (params.get('variants') || 'v1,v2,v3,v4,current')
-      .split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var POLL_MS = 3000;
-    // Schedule restarts this far ahead of "now" so every device polls at least
-    // once (POLL_MS) before the target fires and can align to the same instant.
+    var REQUEST_TIMEOUT_MS = 8000;   // a slow request must not block later polls or edits
     var RESTART_LEAD_MS = 4000;
-
-    // Track the server clock so restarts are scheduled in the SERVER's time frame
-    // (the single source of truth), not this page's. Every GET/POST reply carries
-    // `serverNow`; remember it plus the local time we received it, then extrapolate.
     var lastServerNow = 0;
-    var lastServerNowLocal = 0;
-    function recordServerNow(state) {
-      if (state && typeof state.serverNow === 'number') {
-        lastServerNow = state.serverNow;
-        lastServerNowLocal = Date.now();
-      }
-    }
-    function serverNowEstimate() {
-      if (!lastServerNow) return Date.now();   // fall back to page clock if unseen
-      return lastServerNow + (Date.now() - lastServerNowLocal);
-    }
+    var lastServerLocal = 0;
+    var pageParams = new URLSearchParams(location.search);
 
-    function fmt(ts) {
-      if (!ts) return 'never';
-      try { return new Date(ts).toLocaleTimeString(); } catch (e) { return String(ts); }
+    function endpoint(key) { return '/api/flag-control/' + encodeURIComponent(key); }
+
+    // Server-clock estimate: extrapolate the last serverNow by local elapsed time.
+    function serverNow() { return lastServerNow ? lastServerNow + (Date.now() - lastServerLocal) : Date.now(); }
+    function rememberClock(state) {
+      if (state && typeof state.serverNow === 'number') { lastServerNow = state.serverNow; lastServerLocal = Date.now(); }
     }
 
-    // Each panel owns its own key, polling loop and state. Panels never share.
-    function createPanel(root) {
-      var key = root.getAttribute('data-key');
-      var controls = root.querySelector('.controls');
-      var empty = root.querySelector('.empty');
-      var variantEl = root.querySelector('.variant');
-      var autoLoopEl = root.querySelector('.autoLoop');
-      var stopwatchEl = root.querySelector('.stopwatch');
-      var restartBtn = root.querySelector('.restart');
-      var statusEl = root.querySelector('.status');
-      root.querySelector('.keychip').textContent = key;
+    function setStatus(element, text, error) {
+      element.textContent = text;
+      element.className = 'status' + (error ? ' err' : '');
+    }
 
-      variants.forEach(function (v) {
-        var o = document.createElement('option');
-        o.value = v; o.textContent = v;
-        variantEl.appendChild(o);
+    function lastSavedLabel(updatedAt) {
+      if (!updatedAt) return 'Not saved yet';
+      return 'Last saved at ' + new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // Every request gets an 8s abort timeout so one hung fetch can't wedge the loop.
+    function request(url, options) {
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
+      return fetch(url, Object.assign({}, options || {}, { signal: controller.signal }))
+        .finally(function () { clearTimeout(timer); });
+    }
+
+    function get(key) {
+      return request(endpoint(key)).then(function (response) {
+        if (!response.ok) throw new Error('Load failed');
+        return response.json();
       });
+    }
 
-      var endpoint = '/api/flag-control/' + encodeURIComponent(key);
-      var lastSeen = 0;   // newest updatedAt applied to this panel
-      var busy = false;   // a POST is in flight
-      var hasControl = false;
+    function post(key, patch) {
+      return request(endpoint(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      }).then(function (response) {
+        if (!response.ok) throw new Error('Save failed');
+        return response.json();
+      });
+    }
 
-      function setStatus(msg, isErr) {
-        statusEl.textContent = msg;
-        statusEl.className = 'status' + (isErr ? ' err' : '');
+    // Segmented pill control. onChange(value) fires on click; setValue(v) highlights.
+    function segment(options, onChange) {
+      var root = document.createElement('div');
+      root.className = 'segment';
+      options.forEach(function (option) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.value = option.value;
+        button.textContent = option.label;
+        button.addEventListener('click', function () { onChange(option.value); });
+        root.appendChild(button);
+      });
+      root.setValue = function (value) {
+        root.querySelectorAll('button').forEach(function (button) {
+          button.classList.toggle('active', button.dataset.value === String(value));
+        });
+      };
+      return root;
+    }
+
+    function row(label, help, control, className) {
+      var root = document.createElement('div');
+      root.className = 'row' + (className ? ' ' + className : '');
+      var copy = document.createElement('div');
+      copy.className = 'copy';
+      copy.innerHTML = '<strong>' + label + '</strong><span>' + help + '</span>';
+      root.append(copy, control);
+      return root;
+    }
+
+    // ---- AI Search: one global record, four independent controls, always visible ----
+    function makeAiSearchPane() {
+      var key = 'aiSearch';
+      var state = { coachMarkViewed: false, coachMarkVariant: 'animated', searchEnabled: true, answerMode: 'static', updatedAt: 0 };
+      var busy = false;
+      var loaded = false;
+
+      var card = document.createElement('article');
+      card.className = 'card ai-card';
+      card.innerHTML = '<div class="cardhead"><h2>AI Search starting state</h2></div>';
+      var status = document.createElement('p');
+      status.className = 'status';
+
+      var coach = segment([
+        { value: 'false', label: 'Not viewed' },
+        { value: 'true', label: 'Viewed' }
+      ], function (value) { save({ coachMarkViewed: value === 'true' }); });
+
+      var variant = segment([
+        { value: 'animated', label: 'Animated' },
+        { value: 'text', label: 'Text only' }
+      ], function (value) { save({ coachMarkVariant: value }); });
+
+      var search = segment([
+        { value: 'true', label: 'Enabled' },
+        { value: 'false', label: 'Disabled' }
+      ], function (value) { save({ searchEnabled: value === 'true' }); });
+
+      var answer = segment([
+        { value: 'static', label: 'Static' },
+        { value: 'ai', label: 'AI' }
+      ], function (value) { save({ answerMode: value }); });
+
+      card.append(
+        row('Coach mark visibility', 'Set the starting viewed state.', coach),
+        row('Coach mark variant', 'Choose the animated or text-only design.', variant),
+        row('Search', 'Choose whether questions can be submitted.', search),
+        row('“Deposit a cheque” answer', 'Choose the response used for this research question.', answer),
+        status
+      );
+
+      function render() {
+        coach.setValue(String(!!state.coachMarkViewed));
+        variant.setValue(state.coachMarkVariant);
+        search.setValue(String(!!state.searchEnabled));
+        answer.setValue(state.answerMode);
+        setStatus(status, loaded ? lastSavedLabel(state.updatedAt) : 'Loading…');
       }
 
-      function setControlsVisible(visible) {
-        controls.style.display = visible ? '' : 'none';
-        empty.style.display = visible ? 'none' : '';
-        restartBtn.disabled = !visible;
+      function apply(next) {
+        rememberClock(next);
+        if (!next || typeof next.updatedAt !== 'number' || next.updatedAt < state.updatedAt) return;
+        state = {
+          coachMarkViewed: next.coachMarkViewed === true,
+          coachMarkVariant: next.coachMarkVariant === 'text' ? 'text' : 'animated',
+          searchEnabled: next.searchEnabled !== false,
+          answerMode: next.answerMode === 'ai' ? 'ai' : 'static',
+          updatedAt: next.updatedAt
+        };
+        loaded = true;
+        render();
       }
 
-      function apply(state) {
-        if (!state || typeof state.updatedAt !== 'number') return;
-        recordServerNow(state);               // keep the server-clock estimate fresh
-        if (state.updatedAt === 0) {          // seeding guard: never a record yet
-          hasControl = false;
-          setControlsVisible(false);
-          setStatus('No app on this device yet.');
-          return;
-        }
-        if (state.updatedAt < lastSeen) return;
-        lastSeen = state.updatedAt;
-        hasControl = true;
-        setControlsVisible(true);
-        if (typeof state.defaultVariant === 'string') variantEl.value = state.defaultVariant;
-        autoLoopEl.checked = !!state.autoLoop;
-        stopwatchEl.checked = state.showStopwatch !== false;   // defaults ON
-        setStatus('Synced · updated ' + fmt(state.updatedAt));
+      // The AI Search page owns its record: it POSTs on any change, creating it if
+      // absent. (Slow Logon, by contrast, waits for the app to seed the key.)
+      function save(patch) {
+        if (busy) return;
+        busy = true;
+        setStatus(status, 'Saving…');
+        post(key, patch).then(apply)
+          .catch(function () { setStatus(status, 'Could not save', true); })
+          .finally(function () { busy = false; });
       }
 
       function load() {
         if (busy) return;
-        fetch(endpoint)
-          .then(function (r) { return r.json(); })
-          .then(apply)
-          .catch(function () { setStatus('Server unreachable', true); });
+        get(key).then(apply)
+          .catch(function () { setStatus(status, 'Control unavailable', true); });
       }
 
-      // Variant / toggle change: POST the control fields only.
-      function push() {
-        if (!hasControl) return;   // never create a record under an unseeded key
-        busy = true;
-        setStatus('Saving…');
-        fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            defaultVariant: variantEl.value,
-            autoLoop: autoLoopEl.checked,
-            showStopwatch: stopwatchEl.checked
-          })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (state) { lastSeen = 0; apply(state); })
-          .catch(function () { setStatus('Save failed', true); })
-          .finally(function () { busy = false; });
-      }
-
-      // Soft restart: POST restartAt ONLY. Never touches variant/toggles, and is
-      // guarded by hasControl so it can't create a record under an unseeded key.
-      // restartAt is an ABSOLUTE instant in the server's clock frame; the app
-      // converts it to a delay via serverNow so devices fire together. Pass a
-      // sharedTarget to align multiple devices on one instant (see "restart both").
-      function restart(sharedTarget) {
-        if (!hasControl) { setStatus('No app on this device to restart', true); return; }
-        var target = sharedTarget || (serverNowEstimate() + RESTART_LEAD_MS);
-        busy = true;
-        setStatus('Restarting…');
-        return fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ restartAt: target })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (state) {
-            lastSeen = 0; apply(state);
-            setStatus('Restart scheduled · ' + fmt(target));
-          })
-          .catch(function () { setStatus('Restart failed', true); })
-          .finally(function () { busy = false; });
-      }
-
-      variantEl.addEventListener('change', push);
-      autoLoopEl.addEventListener('change', push);
-      stopwatchEl.addEventListener('change', push);
-      // Wrap so the click event isn't passed as sharedTarget.
-      restartBtn.addEventListener('click', function () { restart(); });
-
-      setControlsVisible(false);   // hidden until a record is confirmed
+      render();
       load();
       setInterval(load, POLL_MS);
-
-      return { restart: restart, isLive: function () { return hasControl; } };
+      return card;
     }
 
-    var panels = Array.prototype.map.call(document.querySelectorAll('.panel'), createPanel);
-    var globalStatus = document.querySelector('.global-status');
+    // ---- Slow Logon: per-device record, seeded by the app, with synced restart ----
+    function toggle() {
+      var label = document.createElement('label');
+      label.className = 'switch';
+      label.innerHTML = '<input type="checkbox" /><span class="track"></span><span class="thumb"></span>';
+      return label;
+    }
 
-    // Restart both: one shared target for every live device, so they replay at the
-    // same server-clock instant. Devices without a seeded app are skipped.
-    document.querySelector('.restart-both').addEventListener('click', function () {
-      var target = serverNowEstimate() + RESTART_LEAD_MS;
-      var any = false;
-      panels.forEach(function (p) { if (p.isLive()) { p.restart(target); any = true; } });
-      globalStatus.textContent = any
-        ? 'Restart scheduled on both devices · ' + fmt(target)
-        : 'No apps to restart yet.';
-      globalStatus.className = 'global-status status' + (any ? '' : ' err');
+    function makeSlowDevice(number) {
+      var key = 'slowLogon-' + number;
+      var hasControl = false;
+      var busy = false;
+
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = '<div class="cardhead"><h2>Device ' + number + '</h2><span class="device-key">' + key + '</span></div>';
+
+      var variants = (pageParams.get('variants') || 'v1,v2,v3,v4,current').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      var select = document.createElement('select');
+      variants.forEach(function (value) {
+        var option = document.createElement('option');
+        option.value = value; option.textContent = value;
+        select.appendChild(option);
+      });
+
+      var loop = toggle();
+      var stopwatch = toggle();
+      var restart = document.createElement('button');
+      restart.className = 'restart';
+      restart.type = 'button';
+      restart.textContent = '↻ Restart this device';
+      restart.disabled = true;
+      var status = document.createElement('p');
+      status.className = 'status';
+
+      card.append(
+        row('Default variant', 'Splash variant used on next start.', select),
+        row('Auto-loop', 'Advance on every app start.', loop),
+        row('Logon stopwatch', 'Show timing during the sequence.', stopwatch),
+        restart,
+        status
+      );
+
+      function apply(next) {
+        rememberClock(next);
+        if (!next || typeof next.updatedAt !== 'number') return;
+        if (next.updatedAt === 0) {                 // seeding guard: app hasn't connected
+          hasControl = false;
+          restart.disabled = true;
+          setStatus(status, 'No app has connected yet.');
+          return;
+        }
+        hasControl = true;
+        restart.disabled = false;
+        select.value = next.defaultVariant || 'v1';
+        loop.querySelector('input').checked = !!next.autoLoop;
+        stopwatch.querySelector('input').checked = next.showStopwatch !== false;
+        setStatus(status, lastSavedLabel(next.updatedAt));
+      }
+
+      function save() {
+        if (!hasControl || busy) return;   // never create a record under an unseeded key
+        busy = true;
+        post(key, {
+          defaultVariant: select.value,
+          autoLoop: loop.querySelector('input').checked,
+          showStopwatch: stopwatch.querySelector('input').checked
+        }).then(apply)
+          .catch(function () { setStatus(status, 'Could not save', true); })
+          .finally(function () { busy = false; });
+      }
+
+      function load() {
+        if (busy) return;
+        get(key).then(apply)
+          .catch(function () { setStatus(status, 'Control unavailable', true); });
+      }
+
+      // Absolute instant in the server's clock frame; a shared target aligns devices.
+      function doRestart(target) {
+        if (!hasControl) return;
+        return post(key, { restartAt: target || serverNow() + RESTART_LEAD_MS }).then(apply);
+      }
+
+      select.addEventListener('change', save);
+      loop.querySelector('input').addEventListener('change', save);
+      stopwatch.querySelector('input').addEventListener('change', save);
+      restart.addEventListener('click', function () { doRestart(); });   // wrap: no click event as target
+
+      load();
+      setInterval(load, POLL_MS);
+      return { card: card, restart: doRestart, active: function () { return hasControl; } };
+    }
+
+    // ---- Mode routing ----
+    var aiInitialized = false;
+    var slowInitialized = false;
+    var slow = [];
+
+    function initializeMode(mode) {
+      if (mode === 'ai-search' && !aiInitialized) {
+        document.getElementById('aiSearchPanel').appendChild(makeAiSearchPane());
+        aiInitialized = true;
+      }
+      if (mode === 'slow-logon' && !slowInitialized) {
+        slow = [makeSlowDevice(1), makeSlowDevice(2)];
+        var slowRoot = document.getElementById('slowDevices');
+        slow.forEach(function (item) { slowRoot.appendChild(item.card); });
+        slowInitialized = true;
+      }
+    }
+
+    document.getElementById('restartAll').addEventListener('click', function () {
+      var target = serverNow() + RESTART_LEAD_MS;   // one shared instant for every live device
+      slow.forEach(function (item) { if (item.active()) item.restart(target); });
     });
+
+    function showMode(mode) {
+      initializeMode(mode);
+      document.querySelectorAll('[data-mode]').forEach(function (item) {
+        item.classList.toggle('active', item.dataset.mode === mode);
+      });
+      document.querySelectorAll('[data-panel]').forEach(function (panel) {
+        panel.hidden = panel.dataset.panel !== mode;
+      });
+      document.getElementById('pageTitle').textContent = mode === 'slow-logon' ? 'Slow Logon control' : 'AI Search control';
+      document.getElementById('pageIntro').textContent = mode === 'slow-logon'
+        ? 'Set the starting experience for the Slow Logon research session.'
+        : 'Set the starting experience for the AI Search research session.';
+    }
+
+    document.querySelectorAll('[data-mode]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var mode = button.dataset.mode;
+        showMode(mode);
+        var query = new URLSearchParams(location.search);
+        query.set('mode', mode);
+        history.replaceState(null, '', '?' + query.toString());
+      });
+    });
+
+    var initialMode = pageParams.get('mode') === 'slow-logon' ? 'slow-logon' : 'ai-search';
+    document.getElementById('modeSwitcher').hidden = pageParams.get('switcher') !== '1';
+    showMode(initialMode);
   })();
   </script>
 </body>
